@@ -1,0 +1,114 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2.1.0
+        with:
+          version: "1.6.0"
+
+      - name: Install pinned ESP32 core
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls \
+            https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.12
+
+      - name: Install pinned libraries
+        run: |
+          arduino-cli lib install --no-deps "Adafruit BusIO@1.17.4"
+          arduino-cli lib install --no-deps "Adafruit GFX Library@1.13.0"
+          arduino-cli lib install --no-deps "Adafruit ST7735 and ST7789 Library@1.12.0"
+
+      - name: Run host-side Python tests
+        run: python3 -m unittest discover -s tools/tests -v
+
+      - name: Clean compile (ESP32 Dev Module, 4 MB, custom partitions)
+        run: |
+          set -o pipefail
+          rm -rf build release
+          arduino-cli compile \
+            --fqbn esp32:esp32:esp32:FlashSize=4M \
+            --build-path "$PWD/build" \
+            --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing" \
+            --warnings all \
+            ESP32_GBC 2>&1 | tee build.log
+
+      - name: Verify 4 MB flash and partitions.csv usage
+        run: python3 tools/verify_build.py build
+
+      - name: Prepare release directory
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p release
+          cp build/ESP32_GBC.ino.bin "release/ESP32_GBC-v${VERSION}-app.bin"
+          cp LICENSE THIRD_PARTY_NOTICES.md release/
+
+      - name: Create merged 4 MB firmware image
+        run: |
+          set -euo pipefail
+          python3 -m venv /tmp/esptool-venv
+          /tmp/esptool-venv/bin/pip install "esptool==5.3.1"
+          python3 tools/make_merged_image.py \
+            --build-dir build \
+            --output "release/ESP32_GBC-v${VERSION}-merged.bin" \
+            --esptool "/tmp/esptool-venv/bin/python -m esptool"
+
+      - name: Generate manifest and firmware README
+        run: |
+          python3 tools/make_release_manifest.py \
+            --version "${VERSION}" \
+            --build-dir build \
+            --out-dir release \
+            --app "ESP32_GBC-v${VERSION}-app.bin" \
+            --merged "ESP32_GBC-v${VERSION}-merged.bin"
+
+      - name: Verify merged image and release contents
+        run: |
+          python3 tools/verify_release.py \
+            --merged "release/ESP32_GBC-v${VERSION}-merged.bin" \
+            --build-dir build \
+            --release-dir release
+
+      - name: Generate SHA256SUMS
+        working-directory: release
+        run: |
+          sha256sum \
+            "ESP32_GBC-v${VERSION}-app.bin" \
+            "ESP32_GBC-v${VERSION}-merged.bin" \
+            manifest.json \
+            README.md \
+            LICENSE \
+            THIRD_PARTY_NOTICES.md > SHA256SUMS
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32-gbc-release-${{ github.ref_name }}
+          path: release/
+          if-no-files-found: error
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32-gbc-release-failure-${{ github.ref_name }}
+          path: |
+            build.log
+            build/
+          if-no-files-found: warn
