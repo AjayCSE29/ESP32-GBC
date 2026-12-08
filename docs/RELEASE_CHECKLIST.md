@@ -14,6 +14,8 @@ passed without recording the board, firmware file, serial output, and date.
 | Tag | `v1.0.0` |
 | Release notes | `docs/releases/v1.0.0.md` |
 | Release date | 2026-12-08 |
+| GitHub Release | <https://github.com/AjayCSE29/ESP32-GBC/releases/tag/v1.0.0> |
+| Release workflow | Run `48063001015` (success) |
 | Hardware validation | **PARTIAL / owner-accepted**: emulator validated on the pre-release open-AP build; v1.0.0 ships WPA2 by default but was not re-flashed to the board |
 
 ## Tested environment and prerequisites
@@ -140,7 +142,7 @@ Each item:
 | Clean compile | PASS | Sketch 1,118,836 bytes, globals 100,760 bytes, 0 errors, 6 core `-Wmaybe-uninitialized` warnings under `-O3` |
 | Build configuration | PASS | `verify_build.py`: 4 MB DIO 80 MHz, app `0x10000`, game `0x1A0000`, max ROM `2097152`, app bin 1,118,992 bytes |
 | Merged image size | PASS | 4,194,304 bytes; `verify_release.py` confirms erased `game`/`spiffs` and app at `0x10000` |
-| Release workflow | PENDING | Runs on the `v1.0.0` tag and creates the GitHub Release |
+| Release workflow | PASS | Run `48063001015` on tag `v1.0.0`; GitHub Release created with all 7 assets |
 | Workflow YAML | PASS | Both workflow files parse |
 
 ## 3. Firmware artifact policy
@@ -193,6 +195,19 @@ Each item:
 - [ ] Confirm the downloaded app and merged image checksums match the GitHub
       asset digests.
 - [ ] Do not upload ROMs, saves, build directories, or private credentials.
+
+### v1.0.0 publication record
+
+| Item | Result |
+|---|---|
+| Tag | `v1.0.0` at `9a2bb1a` (annotated tag `f356af1`) |
+| Release workflow | Success: run `48063001015` |
+| GitHub Release | <https://github.com/AjayCSE29/ESP32-GBC/releases/tag/v1.0.0> |
+| Assets attached | 7 of 7 (`app`, `merged`, `manifest.json`, `README.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `SHA256SUMS`) |
+| App image | 1,119,008 bytes |
+| Merged image | 4,194,304 bytes |
+| Download checksums | PASS (`sha256sum -c SHA256SUMS`) |
+| Firmware version banner | `ESP32-GBC v1.0.0 (Walnut-CGB)` |
 
 ## 5. Physical hardware validation
 
