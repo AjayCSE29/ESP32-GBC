@@ -12,7 +12,7 @@ titles run in full colour.
 > Game Boy / Game Boy Color ROM. Do not commit ROMs or save files to this
 > repository.
 
-Current release: **v0.1.0**.
+Current release: **v1.0.0**.
 
 ## 1. Overview
 
@@ -72,7 +72,7 @@ Cartridge SRAM (heap, 0-128 KiB) <--- game reads/writes
 
 HTTP port 80: controller page (PROGMEM, no CDN)
 WebSocket port 81: one controller, one-byte button mask
-Wi-Fi: open SoftAP by default (WPA2 opt-in), preferences in NVS
+Wi-Fi: SoftAP, WPA2 by default, per-device password in NVS
 ```
 
 The firmware is deliberately bounded and non-blocking:
@@ -185,32 +185,21 @@ The firmware starts a SoftAP named `ESP32-GBC` at `192.168.4.1`.
 
 Security defaults:
 
-- **The access point is open (no password) by default.** Anyone nearby can join
-  and control the device while the AP is up. Do not use it on an untrusted
-  network or shared space.
-- Join `ESP32-GBC` and open `http://192.168.4.1`; no password is required.
-
-Enabling WPA2:
-
-- Build with `-DWIFI_AP_OPEN=0`. On first boot a 12-character per-device
-  password is generated and stored in NVS, then printed on the serial console
-  at **115200 baud**:
-
-  ```sh
-  arduino-cli compile \
-    --fqbn esp32:esp32:esp32:FlashSize=4M \
-    --build-property "compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions" \
-    --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing -DWIFI_AP_OPEN=0" \
-    ESP32_GBC
-  ```
+- **WPA2-PSK is the default.** There is no universal password in the repository.
+- On first boot a 12-character per-device password is generated and stored in
+  NVS. It is printed on the serial console at **115200 baud** on every boot:
 
   ```
   [WiFi] Security: WPA2-PSK
   [WiFi] AP password: Xx7k...
   ```
 
-- If the password cannot be loaded or persisted with `WIFI_AP_OPEN=0`, the
-  firmware disables Wi-Fi rather than silently starting an open access point.
+- If the password cannot be loaded or persisted, the firmware disables Wi-Fi
+  rather than silently starting an open access point.
+- If SoftAP startup fails, there is no fallback to open mode.
+
+Changing credentials:
+
 - To use a compile-time password instead of the generated one, add a private
   define that is **not committed**:
 
@@ -218,7 +207,7 @@ Enabling WPA2:
   arduino-cli compile \
     --fqbn esp32:esp32:esp32:FlashSize=4M \
     --build-property "compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions" \
-    --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing -DWIFI_AP_OPEN=0 -DESP32_GBC_AP_PASSWORD=\"your-own-password\"" \
+    --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing -DESP32_GBC_AP_PASSWORD=\"your-own-password\"" \
     ESP32_GBC
   ```
 
@@ -227,6 +216,19 @@ Enabling WPA2:
 - To regenerate the per-device password, erase the NVS region (`0x9000`,
   `0x5000`) or perform a full-chip erase, then reboot. This also clears other
   preferences.
+
+Open AP mode is an explicit, **insecure** opt-in:
+
+```sh
+arduino-cli compile \
+  --fqbn esp32:esp32:esp32:FlashSize=4M \
+  --build-property "compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions" \
+  --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing -DWIFI_AP_OPEN=1" \
+  ESP32_GBC
+```
+
+`WIFI_AP_OPEN=1` removes the password: anyone nearby can connect and control
+the device. Never use it on an untrusted network or shared space.
 
 ## 8. WebSocket controller
 
@@ -431,7 +433,7 @@ Erase and flash the merged 4 MB image, then add a ROM:
 ```sh
 esptool --chip esp32 --port /dev/ttyUSB0 erase-flash
 esptool --chip esp32 --port /dev/ttyUSB0 write-flash 0x0 \
-  ESP32_GBC-v0.1.0-merged.bin
+  ESP32_GBC-v1.0.0-merged.bin
 python3 tools/flash_rom.py --port /dev/ttyUSB0 /path/to/game.gbc
 ```
 
@@ -456,9 +458,8 @@ SPIFFS partition before boot will be validated normally.
 
 - **No `ESP32-GBC` network:** check USB power and the serial log for
   `[WiFi] AP start FAILED`. The firmware does not fall back to open mode.
-- **Wi-Fi asks for a password:** this firmware builds an open AP by default.
-  If you built with `-DWIFI_AP_OPEN=0`, read `[WiFi] AP password` at 115200
-  baud or from NVS.
+- **Do not know the AP password:** open the serial monitor at 115200 baud and
+  read `[WiFi] AP password`. It is also stored in NVS.
 - **Cannot join the AP:** forget the network and retry; ESP32 Wi-Fi is 2.4 GHz
   only.
 - **Page does not load:** connect to the AP and open `http://192.168.4.1` (not
@@ -537,7 +538,7 @@ ESP32-GBC/
 ├── docs/
 │   ├── FLASHING.md
 │   ├── RELEASE_CHECKLIST.md
-│   └── releases/v0.1.0.md
+│   └── releases/v1.0.0.md
 ├── tools/
 │   ├── flash_rom.py
 │   ├── verify_build.py

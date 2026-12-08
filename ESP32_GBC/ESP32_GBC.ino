@@ -15,7 +15,7 @@
 
 #include "controller_page.h"
 
-#define ESP32_GBC_VERSION "0.1.0"
+#define ESP32_GBC_VERSION "1.0.0"
 
 // ================= EMULATOR CORE SETTINGS =================
 //
@@ -228,12 +228,12 @@ static struct gb_s gb;
 #define WIFI_AP_SSID        "ESP32-GBC"
 #endif
 
-// Open AP is the default for this build so the controller can be joined
-// without a password. This is INSECURE: anyone nearby can connect and control
-// the device. Build with -DWIFI_AP_OPEN=0 to use WPA2 with a per-device
-// password instead.
+// WPA2 with a per-device password is the default. Set WIFI_AP_OPEN to 1 only
+// when you deliberately want an unsecured access point (for example on an
+// isolated bench). Open mode is INSECURE: anyone nearby can connect and
+// control the device.
 #ifndef WIFI_AP_OPEN
-#define WIFI_AP_OPEN        1
+#define WIFI_AP_OPEN        0
 #endif
 
 // Optional compile-time credential override, used only when building with

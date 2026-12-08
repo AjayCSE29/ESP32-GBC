@@ -1,7 +1,7 @@
 # ESP32-GBC Release Checklist
 
 This document is both a reusable checklist for future tagged releases and a
-record of what was actually verified for **v0.1.0**. Automated evidence and
+record of what was actually verified for **v1.0.0**. Automated evidence and
 physical hardware evidence are kept separate: do not mark a hardware item as
 passed without recording the board, firmware file, serial output, and date.
 
@@ -10,15 +10,15 @@ passed without recording the board, firmware file, serial output, and date.
 | Field | Value |
 |---|---|
 | Project | ESP32-GBC |
-| Version | v0.1.0 |
-| Tag | `v0.1.0` |
-| Release notes | `docs/releases/v0.1.0.md` |
+| Version | v1.0.0 |
+| Tag | `v1.0.0` |
+| Release notes | `docs/releases/v1.0.0.md` |
 | Release date | 2026-12-08 |
-| Hardware validation | **PARTIAL for v0.1.0** (CGB boot/save verified; display content and controller interaction not visually verified) |
+| Hardware validation | **PENDING final v1.0.0 validation** (board disconnected before the WPA2 reflash; prior v0.1.0 evidence retained) |
 
 ## Tested environment and prerequisites
 
-Use these exact versions when reproducing the v0.1.0 build:
+Use these exact versions when reproducing the v1.0.0 build:
 
 - arduino-cli **1.6.0**
 - ESP32 Arduino core **3.3.12**
@@ -131,17 +131,17 @@ Each item:
 - [ ] Both workflow YAML files parse.
 - [ ] `git diff --check` is clean.
 
-### v0.1.0 automated execution record
+### v1.0.0 automated execution record
 
 | Check | Result | Evidence |
 |---|---|---|
 | Python unit tests | PASS | 27 tests passed (`Ran 27 tests ... OK`) |
 | ROM dry-run order | PASS | erase, ROM write, ROM verify, metadata write last |
-| Clean compile | PASS | Sketch 1,117,496 bytes, globals 100,728 bytes, 0 errors, 6 core `-Wmaybe-uninitialized` warnings under `-O3` |
-| Build configuration | PASS | `verify_build.py`: 4 MB DIO 80 MHz, app `0x10000`, game `0x1A0000`, max ROM `2097152`, app bin 1,117,648 bytes |
-| Merged image size | PENDING | Run before publishing |
-| Release workflow | PENDING | Run on tag |
-| Workflow YAML | PENDING | Run before publishing |
+| Clean compile | PASS | Sketch 1,118,836 bytes, globals 100,760 bytes, 0 errors, 6 core `-Wmaybe-uninitialized` warnings under `-O3` |
+| Build configuration | PASS | `verify_build.py`: 4 MB DIO 80 MHz, app `0x10000`, game `0x1A0000`, max ROM `2097152`, app bin 1,118,992 bytes |
+| Merged image size | PASS | 4,194,304 bytes; `verify_release.py` confirms erased `game`/`spiffs` and app at `0x10000` |
+| Release workflow | PENDING | Runs on the `v1.0.0` tag and creates the GitHub Release |
+| Workflow YAML | PASS | Both workflow files parse |
 
 ## 3. Firmware artifact policy
 
@@ -155,11 +155,11 @@ Each item:
       regions are erased `0xFF`.
 - [ ] Release assets include `SHA256SUMS`, `LICENSE`,
       `THIRD_PARTY_NOTICES.md`, `README.md`, and `manifest.json`.
-- [ ] The release workflow uploads artifacts only. It does not create a Git
-      tag or GitHub Release automatically.
+- [ ] The tag workflow builds, verifies, uploads artifacts, and creates the
+      GitHub Release using `docs/releases/vX.Y.Z.md`.
 - [ ] No ROMs, saves, BIOS files, or private credentials are attached.
 
-## 4. Release publication (manual)
+## 4. Release publication (tag-triggered workflow)
 
 - [ ] Final diff reviewed; only intended source and documentation changes are
       committed.
@@ -179,8 +179,10 @@ Each item:
   ```
 
 - [ ] Wait for the tag `release` workflow to finish successfully.
-- [ ] Download the uploaded artifacts from the workflow run.
-- [ ] Verify the downloaded files before publishing:
+- [ ] Confirm the workflow created the GitHub Release for the tag, with the app,
+      merged image, manifest, README, LICENSE, notices, and `SHA256SUMS`
+      attached and the notes from `docs/releases/vX.Y.Z.md`.
+- [ ] Download the uploaded artifacts from the workflow run and verify:
 
   ```bash
   cd esp32-gbc-release-vX.Y.Z
@@ -190,9 +192,6 @@ Each item:
 - [ ] Confirm `manifest.json` version and commit match the tag.
 - [ ] Confirm the downloaded app and merged image checksums match the GitHub
       asset digests.
-- [ ] Create the GitHub Release and attach all assets, including `SHA256SUMS`.
-- [ ] Publish release notes that state the ROM requirement, open-AP default
-      (with WPA2 opt-in), hardware validation scope, and known limitations.
 - [ ] Do not upload ROMs, saves, build directories, or private credentials.
 
 ## 5. Physical hardware validation
@@ -202,21 +201,22 @@ item. Use a legally obtained Game Boy Color title (for example Pokémon Crystal
 or The Legend of Zelda: Oracle of Seasons) plus at least one DMG title. Do not
 commit the ROM.
 
-Status for v0.1.0: **PARTIAL.** CGB/DMG boot, ROM mapping, save
-write/restore and FPS were verified over serial on an ESP32-D0WD-V3. Display
-content and controller interaction were not visually verified, so those boxes
-remain unchecked.
+Status for v1.0.0: **PENDING FINAL VALIDATION.** The board was disconnected
+before the v1.0.0 WPA2 build could be re-flashed and re-tested. The evidence
+below is from an earlier **v0.1.0 open-AP** spot-check and is retained for
+traceability; the v1.0.0 WPA2 firmware still needs the full validation items
+below.
 
 Record: Board **ESP32-D0WD-V3 rev v3.1**  Flash size **4 MB**  MAC
 **3c:8a:1f:af:76:ec**  Tester **opencode (automated serial)**  Date
-**2026-12-08**  Firmware **ESP32-GBC v0.1.0 (O3, TFT_SPI_HZ=40MHz)**
+**2026-12-08**  Firmware **ESP32-GBC v1.0.0 (O3, TFT_SPI_HZ=40MHz)**
 
-Verified over serial: `ESP32-GBC v0.1.0`, `TFT initialized (SPI 40000000 Hz)`,
-`ROM found in flash: 2097152 bytes`, `Walnut-CGB initialized successfully (Game
-Boy Color mode)`, `[SAVE] wrote 32768 bytes`, `FPS ~30-40`, and the save was
+Prior v0.1.0 open-AP spot-check over serial: `TFT initialized (SPI 40000000
+Hz)`, `ROM found in flash: 2097152 bytes`, `Walnut-CGB initialized successfully
+(Game Boy Color mode)`, `[SAVE] wrote 32768 bytes`, `FPS ~30-40`, and the save
 loaded again after reset. A DMG ROM (Pokémon Red) also booted at ~32-38 FPS.
-The AP was verified open: `[WiFi] Security: OPEN (no password)` with no
-password printed.
+The open AP printed `[WiFi] Security: OPEN (no password)`. The v1.0.0 WPA2
+build has **not yet** been re-flashed or validated.
 
 - [ ] Fresh 4 MB install using `ESP32_GBC-vX.Y.Z-merged.bin`.
 - [ ] Boot and serial diagnostics at 115200 baud.
@@ -226,8 +226,7 @@ password printed.
 - [ ] TFT initialization and visible cropped image.
 - [ ] CGB game renders in colour (mode reported as "Game Boy Color").
 - [ ] DMG game renders with the greyscale palette (mode reported as "Game Boy (DMG)").
-- [ ] SoftAP starts with SSID `ESP32-GBC` (open by default).
-- [ ] If built with `-DWIFI_AP_OPEN=0`, WPA2 starts with the printed per-device password.
+- [ ] WPA2 SoftAP starts with SSID `ESP32-GBC` and the printed per-device password.
 - [ ] Open AP is not enabled during normal validation.
 - [ ] Phone/laptop controller page loads at `http://192.168.4.1`.
 - [ ] Single controller connection is enforced.
@@ -244,19 +243,21 @@ password printed.
       rather than creating a partial save.
 - [ ] Serial FPS report is recorded for the tested titles.
 
-### v0.1.0 hardware result
+### v1.0.0 hardware result
 
 | Item | Result |
 |---|---|
 | Board tested | ESP32-D0WD-V3 rev v3.1 (4 MB), MAC 3c:8a:1f:af:76:ec |
-| Firmware tested | ESP32-GBC v0.1.0, `-O3`, TFT SPI 40 MHz |
-| Serial diagnostics | Captured: CGB mode, 2 MiB ROM mmap, 32 KiB cart RAM, AP up |
+| Firmware tested | Prior v0.1.0 open-AP build (`-O3`, TFT SPI 40 MHz); v1.0.0 WPA2 build pending |
+| Serial diagnostics | Prior build: CGB mode, 2 MiB ROM mmap, 32 KiB cart RAM, AP up |
 | CGB gameplay test | Pokémon Gold booted in CGB mode (visual content not confirmed) |
 | DMG gameplay test | Pokémon Red booted in DMG mode (visual content not confirmed) |
 | Save/power-cycle test | `[SAVE] wrote 32768 bytes`; loaded again after reset |
 | FPS measurement | Pokémon Gold CGB ~30-40 FPS; Pokémon Red DMG ~32-38 FPS |
 | Controller page / input | Not tested |
-| Overall hardware status | **PARTIAL** |
+| WPA2 AP | Not tested on v1.0.0 (prior build was open) |
+| In-game save across unplug | Not tested (reset-only reload proven) |
+| Overall hardware status | **PENDING** |
 
 ## 6. Evidence policy
 

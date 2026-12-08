@@ -29,7 +29,7 @@ From `ESP32_GBC/partitions.csv`:
 ```bash
 esptool --chip esp32 --port /dev/ttyUSB0 erase-flash
 esptool --chip esp32 --port /dev/ttyUSB0 write-flash 0x0 \
-  ESP32_GBC-v0.1.0-merged.bin
+  ESP32_GBC-v1.0.0-merged.bin
 ```
 
 On esptool v4 use `write_flash`. The merged image is exactly 4,194,304 bytes.
@@ -105,10 +105,10 @@ python3 -m pip install "esptool==5.3.1"
 
 python3 tools/make_merged_image.py \
   --build-dir build \
-  --output ESP32_GBC-v0.1.0-merged.bin
+  --output ESP32_GBC-v1.0.0-merged.bin
 
 python3 tools/verify_release.py \
-  --merged ESP32_GBC-v0.1.0-merged.bin \
+  --merged ESP32_GBC-v1.0.0-merged.bin \
   --build-dir build
 ```
 
