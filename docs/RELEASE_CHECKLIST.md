@@ -137,8 +137,8 @@ Each item:
 |---|---|---|
 | Python unit tests | PASS | 27 tests passed (`Ran 27 tests ... OK`) |
 | ROM dry-run order | PASS | erase, ROM write, ROM verify, metadata write last |
-| Clean compile | PASS | Sketch 1,118,836 bytes, globals 100,760 bytes, 0 errors, 6 core `-Wmaybe-uninitialized` warnings under `-O3` |
-| Build configuration | PASS | `verify_build.py`: 4 MB DIO 80 MHz, app `0x10000`, game `0x1A0000`, max ROM `2097152`, app bin 1,118,992 bytes |
+| Clean compile | PASS | Sketch 1,117,496 bytes, globals 100,728 bytes, 0 errors, 6 core `-Wmaybe-uninitialized` warnings under `-O3` |
+| Build configuration | PASS | `verify_build.py`: 4 MB DIO 80 MHz, app `0x10000`, game `0x1A0000`, max ROM `2097152`, app bin 1,117,648 bytes |
 | Merged image size | PENDING | Run before publishing |
 | Release workflow | PENDING | Run on tag |
 | Workflow YAML | PENDING | Run before publishing |
@@ -191,8 +191,8 @@ Each item:
 - [ ] Confirm the downloaded app and merged image checksums match the GitHub
       asset digests.
 - [ ] Create the GitHub Release and attach all assets, including `SHA256SUMS`.
-- [ ] Publish release notes that state the ROM requirement, WPA2 default,
-      hardware validation scope, and known limitations.
+- [ ] Publish release notes that state the ROM requirement, open-AP default
+      (with WPA2 opt-in), hardware validation scope, and known limitations.
 - [ ] Do not upload ROMs, saves, build directories, or private credentials.
 
 ## 5. Physical hardware validation
@@ -215,6 +215,8 @@ Verified over serial: `ESP32-GBC v0.1.0`, `TFT initialized (SPI 40000000 Hz)`,
 `ROM found in flash: 2097152 bytes`, `Walnut-CGB initialized successfully (Game
 Boy Color mode)`, `[SAVE] wrote 32768 bytes`, `FPS ~30-40`, and the save was
 loaded again after reset. A DMG ROM (Pokémon Red) also booted at ~32-38 FPS.
+The AP was verified open: `[WiFi] Security: OPEN (no password)` with no
+password printed.
 
 - [ ] Fresh 4 MB install using `ESP32_GBC-vX.Y.Z-merged.bin`.
 - [ ] Boot and serial diagnostics at 115200 baud.
@@ -224,7 +226,8 @@ loaded again after reset. A DMG ROM (Pokémon Red) also booted at ~32-38 FPS.
 - [ ] TFT initialization and visible cropped image.
 - [ ] CGB game renders in colour (mode reported as "Game Boy Color").
 - [ ] DMG game renders with the greyscale palette (mode reported as "Game Boy (DMG)").
-- [ ] WPA2 AP starts with the expected SSID and printed per-device password.
+- [ ] SoftAP starts with SSID `ESP32-GBC` (open by default).
+- [ ] If built with `-DWIFI_AP_OPEN=0`, WPA2 starts with the printed per-device password.
 - [ ] Open AP is not enabled during normal validation.
 - [ ] Phone/laptop controller page loads at `http://192.168.4.1`.
 - [ ] Single controller connection is enforced.

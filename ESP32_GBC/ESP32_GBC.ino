@@ -218,7 +218,7 @@ static uint32_t cartSaveTotal = 0;
 static uint32_t cartSaveStartMs = 0;
 static uint32_t cartRetryAfterMs = 0;
 
-// ================= PEANUT-GB =================
+// ================= WALNUT-CGB =================
 
 static struct gb_s gb;
 
@@ -228,15 +228,18 @@ static struct gb_s gb;
 #define WIFI_AP_SSID        "ESP32-GBC"
 #endif
 
-// WPA2 is the default. Set WIFI_AP_OPEN to 1 only when you deliberately want
-// an unsecured access point (for example on an isolated bench).
+// Open AP is the default for this build so the controller can be joined
+// without a password. This is INSECURE: anyone nearby can connect and control
+// the device. Build with -DWIFI_AP_OPEN=0 to use WPA2 with a per-device
+// password instead.
 #ifndef WIFI_AP_OPEN
-#define WIFI_AP_OPEN        0
+#define WIFI_AP_OPEN        1
 #endif
 
-// Optional compile-time credential override. No universal password is stored
-// in this repository. When undefined, a per-device password is generated on
-// first boot and persisted in NVS.
+// Optional compile-time credential override, used only when building with
+// -DWIFI_AP_OPEN=0. No universal password is stored in this repository. When
+// undefined, a per-device password is generated on first boot and persisted
+// in NVS.
 //   -DESP32_GBC_AP_PASSWORD='"your-own-password"'
 #ifndef ESP32_GBC_AP_PASSWORD
 #define ESP32_GBC_AP_PASSWORD_IS_SET 0
@@ -286,7 +289,9 @@ static bool networkReady = false;
 static bool spiffsReady = false;
 static uint8_t inputMask = 0;
 
+#if WIFI_AP_OPEN == 0
 static char apPassword[WIFI_AP_PASSWORD_MAX_LEN + 1];
+#endif
 static char apIpText[16] = "192.168.4.1";
 
 static void clearInputMask(const char *reason) {
@@ -828,6 +833,7 @@ static void onWiFiEvent(WiFiEvent_t event, WiFiEventInfo_t info) {
   }
 }
 
+#if WIFI_AP_OPEN == 0
 static bool generateApPassword(char *out, size_t outSize) {
   static const char alphabet[] =
     "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -897,6 +903,7 @@ static bool loadOrCreateApPassword() {
   return true;
 #endif
 }
+#endif  // WIFI_AP_OPEN == 0
 
 static void setupNetwork() {
   const size_t freeBeforeWifi = ESP.getFreeHeap();
@@ -933,18 +940,17 @@ static void setupNetwork() {
     Serial.println("[WiFi] softAPConfig failed; using default AP settings");
   }
 
-  const bool useOpenAp = (WIFI_AP_OPEN != 0);
-
-  if (useOpenAp) {
-    Serial.println("[WiFi] WARNING: open AP explicitly enabled; this is INSECURE");
-  } else if (!loadOrCreateApPassword()) {
+#if WIFI_AP_OPEN
+  Serial.println("[WiFi] WARNING: open AP with no password; this is INSECURE");
+  const bool apStarted = WiFi.softAP(WIFI_AP_SSID, (const char *)NULL, 1, 0, 4);
+#else
+  if (!loadOrCreateApPassword()) {
     Serial.println("[WiFi] refusing to start an unprotected fallback AP");
     return;
   }
 
-  const bool apStarted = useOpenAp
-    ? WiFi.softAP(WIFI_AP_SSID, (const char *)NULL, 1, 0, 4)
-    : WiFi.softAP(WIFI_AP_SSID, apPassword, 1, 0, 4);
+  const bool apStarted = WiFi.softAP(WIFI_AP_SSID, apPassword, 1, 0, 4);
+#endif
 
   if (!apStarted) {
     Serial.println("[WiFi] AP start FAILED; not falling back to open mode");
@@ -979,12 +985,12 @@ static void setupNetwork() {
   Serial.println("[WiFi] AP started");
   Serial.print("[WiFi] SSID: ");
   Serial.println(WIFI_AP_SSID);
-  if (useOpenAp) {
-    Serial.println("[WiFi] Security: OPEN (INSECURE, explicitly enabled)");
-  } else {
-    Serial.println("[WiFi] Security: WPA2-PSK");
-    Serial.printf("[WiFi] AP password: %s\n", apPassword);
-  }
+#if WIFI_AP_OPEN
+  Serial.println("[WiFi] Security: OPEN (no password)");
+#else
+  Serial.println("[WiFi] Security: WPA2-PSK");
+  Serial.printf("[WiFi] AP password: %s\n", apPassword);
+#endif
   Serial.print("[WiFi] IP: ");
   Serial.println(apIpText);
   Serial.printf("[WiFi] Controller URL: http://%s\n", apIpText);

@@ -37,7 +37,8 @@ DMG-only Peanut-GB core to Walnut-CGB so Game Boy Color games run in colour.
   memory-mapped `game` partition, with alignment-safe byte fallbacks.
 - Build now requires `-fno-strict-aliasing` for the Walnut DMA fast paths.
 - Wi-Fi SSID is `ESP32-GBC`, NVS namespace is `esp32gbc`, password override
-  define is `ESP32_GBC_AP_PASSWORD`.
+  define is `ESP32_GBC_AP_PASSWORD`. The AP is open by default; build with
+  `-DWIFI_AP_OPEN=0` for WPA2.
 - Partition layout moved to `app0=0x10000/0x190000`, `game=0x1A0000`,
   `spiffs=0x3B0000`. A full reflash is required when coming from ESP32-DMG.
 - Removed the legacy SPIFFS `/game.gb` copy path; ROMs are always written to
@@ -48,7 +49,9 @@ DMG-only Peanut-GB core to Walnut-CGB so Game Boy Color games run in colour.
 - Memory-mapped ROM storage with a metadata validity marker.
 - Recoverable per-ROM transactional saves (`.tmp`/`.bak`/`.sav`).
 - SPIFFS is only formatted when genuinely blank; no destructive compaction.
-- WPA2 SoftAP with a per-device NVS password and strict WebSocket validation.
+- SoftAP controller with strict WebSocket validation. The AP is open by
+  default; WPA2 with a per-device NVS password is available with
+  `-DWIFI_AP_OPEN=0`.
 - 160x128 ST7735 display with an 8/8 scanline crop.
 
 ### Limitations
