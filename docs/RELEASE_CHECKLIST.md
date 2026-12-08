@@ -14,7 +14,7 @@ passed without recording the board, firmware file, serial output, and date.
 | Tag | `v1.0.0` |
 | Release notes | `docs/releases/v1.0.0.md` |
 | Release date | 2026-12-08 |
-| Hardware validation | **PENDING final v1.0.0 validation** (board disconnected before the WPA2 reflash; prior v0.1.0 evidence retained) |
+| Hardware validation | **PARTIAL / owner-accepted**: emulator validated on the pre-release open-AP build; v1.0.0 ships WPA2 by default but was not re-flashed to the board |
 
 ## Tested environment and prerequisites
 
@@ -201,11 +201,13 @@ item. Use a legally obtained Game Boy Color title (for example Pokémon Crystal
 or The Legend of Zelda: Oracle of Seasons) plus at least one DMG title. Do not
 commit the ROM.
 
-Status for v1.0.0: **PENDING FINAL VALIDATION.** The board was disconnected
-before the v1.0.0 WPA2 build could be re-flashed and re-tested. The evidence
-below is from an earlier **v0.1.0 open-AP** spot-check and is retained for
-traceability; the v1.0.0 WPA2 firmware still needs the full validation items
-below.
+Status for v1.0.0: **PARTIAL / OWNER-ACCEPTED.** The emulator was validated
+over serial on a pre-release **open-AP** build. The owner chose to leave the
+board on that open build and ship WPA2 as the public default, so the v1.0.0
+WPA2 build was not re-flashed or re-tested. The emulator code paths are
+identical; only the default Wi-Fi security mode and version string differ.
+Controller-page, visual-display, and in-game-save-across-unplug checks remain
+unverified and are explicitly accepted for this release.
 
 Record: Board **ESP32-D0WD-V3 rev v3.1**  Flash size **4 MB**  MAC
 **3c:8a:1f:af:76:ec**  Tester **opencode (automated serial)**  Date
@@ -248,16 +250,16 @@ build has **not yet** been re-flashed or validated.
 | Item | Result |
 |---|---|
 | Board tested | ESP32-D0WD-V3 rev v3.1 (4 MB), MAC 3c:8a:1f:af:76:ec |
-| Firmware tested | Prior v0.1.0 open-AP build (`-O3`, TFT SPI 40 MHz); v1.0.0 WPA2 build pending |
+| Firmware tested | Pre-release open-AP build (`-O3`, TFT SPI 40 MHz); v1.0.0 WPA2 build not re-flashed |
 | Serial diagnostics | Prior build: CGB mode, 2 MiB ROM mmap, 32 KiB cart RAM, AP up |
 | CGB gameplay test | Pokémon Gold booted in CGB mode (visual content not confirmed) |
 | DMG gameplay test | Pokémon Red booted in DMG mode (visual content not confirmed) |
 | Save/power-cycle test | `[SAVE] wrote 32768 bytes`; loaded again after reset |
 | FPS measurement | Pokémon Gold CGB ~30-40 FPS; Pokémon Red DMG ~32-38 FPS |
-| Controller page / input | Not tested |
-| WPA2 AP | Not tested on v1.0.0 (prior build was open) |
-| In-game save across unplug | Not tested (reset-only reload proven) |
-| Overall hardware status | **PENDING** |
+| Controller page / input | Not tested; accepted |
+| WPA2 AP | Not hardware-tested; release default accepted by owner |
+| In-game save across unplug | Not tested (reset-only reload proven); accepted |
+| Overall hardware status | **PARTIAL (owner-accepted for v1.0.0)** |
 
 ## 6. Evidence policy
 
