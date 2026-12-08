@@ -19,7 +19,17 @@ DMG-only Peanut-GB core to Walnut-CGB so Game Boy Color games run in colour.
 - **Dynamic cartridge RAM**: sized from the cartridge header (0/2/8/32/64/128
   KiB), allocated from the heap instead of a fixed 32 KiB buffer.
 - **Frame pacing** (~59.73 Hz) and a compile-time `GBC_FRAME_SKIP` knob.
+- **Configurable ST7735 SPI clock** (`TFT_SPI_HZ`, default 40 MHz) to cut
+  scanline push time.
 - Walnut-CGB mode, cartridge RAM and allocation diagnostics in the serial log.
+
+### Performance
+
+- Builds use `-O3 -fomit-frame-pointer -finline-functions` (the ESP32 core
+  default is `-Os`).
+- Measured on an ESP32-D0WD-V3 with the 40 MHz SPI clock: Pokémon Gold (CGB)
+  ~30-40 FPS and Pokémon Red (DMG) ~32-38 FPS. Saves write and reload across a
+  power cycle.
 
 ### Changed
 

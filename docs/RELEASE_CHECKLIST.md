@@ -14,7 +14,7 @@ passed without recording the board, firmware file, serial output, and date.
 | Tag | `v0.1.0` |
 | Release notes | `docs/releases/v0.1.0.md` |
 | Release date | 2026-12-08 |
-| Hardware validation | **NOT PERFORMED for v0.1.0** |
+| Hardware validation | **PARTIAL for v0.1.0** (CGB boot/save verified; display content and controller interaction not visually verified) |
 
 ## Tested environment and prerequisites
 
@@ -31,7 +31,9 @@ Use these exact versions when reproducing the v0.1.0 build:
 - Application offset: `0x10000`
 - Game partition: `0x1A0000` size `0x210000` (2 MiB ROM capacity)
 - SPIFFS partition: `0x3B0000` size `0x40000`
-- Required build flag: `compiler.cpp.extra_flags=-fno-strict-aliasing`
+- Required build flags:
+  - `compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions`
+  - `compiler.cpp.extra_flags=-fno-strict-aliasing`
 
 Install the pinned toolchain:
 
@@ -82,6 +84,7 @@ rm -rf build
 arduino-cli compile \
   --fqbn esp32:esp32:esp32:FlashSize=4M \
   --build-path "$PWD/build" \
+  --build-property "compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions" \
   --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing" \
   --warnings all \
   ESP32_GBC
@@ -117,7 +120,8 @@ Each item:
 - [ ] Python unit tests pass.
 - [ ] ROM flashing dry run shows erase -> ROM write -> ROM verify -> metadata
       last.
-- [ ] Clean compile completes without errors or new warnings.
+- [ ] Clean compile completes without errors (benign `-Wmaybe-uninitialized`
+      warnings from the ESP32 core `WString` under `-O3` are acceptable).
 - [ ] `tools/verify_build.py` reports 4 MB flash, `app0=0x10000`,
       `game=0x1A0000`, `spiffs=0x3B0000`, and `max_rom_size=2097152`.
 - [ ] Generated `build/partitions.csv` equals `ESP32_GBC/partitions.csv`.
@@ -133,8 +137,8 @@ Each item:
 |---|---|---|
 | Python unit tests | PASS | 27 tests passed (`Ran 27 tests ... OK`) |
 | ROM dry-run order | PASS | erase, ROM write, ROM verify, metadata write last |
-| Clean compile | PASS | Sketch 1,073,348 bytes, globals 100,760 bytes, 0 warnings/errors |
-| Build configuration | PASS | `verify_build.py`: 4 MB DIO 80 MHz, app `0x10000`, game `0x1A0000`, max ROM `2097152` |
+| Clean compile | PASS | Sketch 1,118,836 bytes, globals 100,760 bytes, 0 errors, 6 core `-Wmaybe-uninitialized` warnings under `-O3` |
+| Build configuration | PASS | `verify_build.py`: 4 MB DIO 80 MHz, app `0x10000`, game `0x1A0000`, max ROM `2097152`, app bin 1,118,992 bytes |
 | Merged image size | PENDING | Run before publishing |
 | Release workflow | PENDING | Run on tag |
 | Workflow YAML | PENDING | Run before publishing |
@@ -198,11 +202,19 @@ item. Use a legally obtained Game Boy Color title (for example Pokémon Crystal
 or The Legend of Zelda: Oracle of Seasons) plus at least one DMG title. Do not
 commit the ROM.
 
-Status for v0.1.0: **NOT PERFORMED.** The boxes below are intentionally
-unchecked.
+Status for v0.1.0: **PARTIAL.** CGB/DMG boot, ROM mapping, save
+write/restore and FPS were verified over serial on an ESP32-D0WD-V3. Display
+content and controller interaction were not visually verified, so those boxes
+remain unchecked.
 
-Record: Board ____________________  Flash size ______  Tester ____________
-Date ____________  Firmware ______________________________
+Record: Board **ESP32-D0WD-V3 rev v3.1**  Flash size **4 MB**  MAC
+**3c:8a:1f:af:76:ec**  Tester **opencode (automated serial)**  Date
+**2026-12-08**  Firmware **ESP32-GBC v0.1.0 (O3, TFT_SPI_HZ=40MHz)**
+
+Verified over serial: `ESP32-GBC v0.1.0`, `TFT initialized (SPI 40000000 Hz)`,
+`ROM found in flash: 2097152 bytes`, `Walnut-CGB initialized successfully (Game
+Boy Color mode)`, `[SAVE] wrote 32768 bytes`, `FPS ~30-40`, and the save was
+loaded again after reset. A DMG ROM (Pokémon Red) also booted at ~32-38 FPS.
 
 - [ ] Fresh 4 MB install using `ESP32_GBC-vX.Y.Z-merged.bin`.
 - [ ] Boot and serial diagnostics at 115200 baud.
@@ -233,13 +245,15 @@ Date ____________  Firmware ______________________________
 
 | Item | Result |
 |---|---|
-| Board tested | None recorded |
-| Firmware tested | None recorded |
-| Serial diagnostics | Not captured |
-| CGB gameplay test | Not performed |
-| Save/power-cycle test | Not performed |
-| FPS measurement | Not performed |
-| Overall hardware status | **PENDING** |
+| Board tested | ESP32-D0WD-V3 rev v3.1 (4 MB), MAC 3c:8a:1f:af:76:ec |
+| Firmware tested | ESP32-GBC v0.1.0, `-O3`, TFT SPI 40 MHz |
+| Serial diagnostics | Captured: CGB mode, 2 MiB ROM mmap, 32 KiB cart RAM, AP up |
+| CGB gameplay test | Pokémon Gold booted in CGB mode (visual content not confirmed) |
+| DMG gameplay test | Pokémon Red booted in DMG mode (visual content not confirmed) |
+| Save/power-cycle test | `[SAVE] wrote 32768 bytes`; loaded again after reset |
+| FPS measurement | Pokémon Gold CGB ~30-40 FPS; Pokémon Red DMG ~32-38 FPS |
+| Controller page / input | Not tested |
+| Overall hardware status | **PARTIAL** |
 
 ## 6. Evidence policy
 

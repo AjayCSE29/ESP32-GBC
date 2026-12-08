@@ -79,6 +79,7 @@ checksum. Repair homebrew/hack headers before flashing.
 arduino-cli compile \
   --fqbn esp32:esp32:esp32:FlashSize=4M \
   --build-path "$PWD/build" \
+  --build-property "compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions" \
   --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing" \
   ESP32_GBC
 

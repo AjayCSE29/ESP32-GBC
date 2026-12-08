@@ -206,6 +206,7 @@ Changing credentials:
   ```sh
   arduino-cli compile \
     --fqbn esp32:esp32:esp32:FlashSize=4M \
+    --build-property "compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions" \
     --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing -DESP32_GBC_AP_PASSWORD=\"your-own-password\"" \
     ESP32_GBC
   ```
@@ -220,6 +221,7 @@ Open AP mode is retained only as an explicit, insecure opt-in:
 
 ```sh
 arduino-cli compile ... \
+  --build-property "compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions" \
   --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing -DWIFI_AP_OPEN=1" ESP32_GBC
 ```
 
@@ -340,15 +342,23 @@ runs:
 
 ## 11. Performance
 
-Expected performance on an ESP32-WROOM-32 at 240 MHz is in the same class as
-other Walnut-CGB ESP32 ports (roughly 40-60 FPS, depending on the title).
-Memory-mapped flash avoids the SD-card page cache used by some ports, so ROM
-bank switches are cached flash reads.
+Measured on an ESP32-D0WD-V3 (ESP32-WROOM-32) at 240 MHz with the pinned
+libraries, `-O3` and a 40 MHz ST7735 SPI clock:
+
+- Pokémon Gold (CGB, 2 MiB): **~30-40 FPS**, render ~10 ms/frame.
+- Pokémon Red (DMG, 1 MiB): **~32-38 FPS** (rendering with the same display
+  path).
+
+The native DMG/CGB rate is ~59.7 FPS, so these titles run below real time on
+this board. Memory-mapped flash avoids the SD-card page cache used by some
+ports, so ROM bank switches are cached flash reads.
 
 The serial diagnostics report FPS, average frame time, render time, heap, ROM
 reads, emulation mode (DMG/CGB), save state, and network state every three
-seconds. If a scene is slow, rebuild with `-DGBC_FRAME_SKIP=1` to draw every
-other frame.
+seconds. If a scene is slow, rebuild with `-DGBC_FRAME_SKIP=1` to emulate every
+frame but draw every other frame, which trades display smoothness for game
+speed. A 60 MHz display clock can help on a short, clean wiring setup; lower
+`TFT_SPI_HZ` if you see corruption.
 
 ## 12. Build instructions
 
@@ -378,6 +388,7 @@ rm -rf build
 arduino-cli compile \
   --fqbn esp32:esp32:esp32:FlashSize=4M \
   --build-path "$PWD/build" \
+  --build-property "compiler.optimization_flags=-O3 -fomit-frame-pointer -finline-functions" \
   --build-property "compiler.cpp.extra_flags=-fno-strict-aliasing" \
   --warnings all \
   ESP32_GBC
@@ -386,6 +397,10 @@ python3 tools/verify_build.py build
 ```
 
 `-fno-strict-aliasing` is required by Walnut-CGB's 16/32-bit DMA fast paths.
+The `compiler.optimization_flags` override selects `-O3`; the ESP32 core
+defaults to `-Os`, which measurably slows the emulator. Arduino IDE users
+should build with Arduino CLI, or add the same optimization override, to get
+the measured frame rates.
 `tools/verify_build.py` checks that flash is 4 MB, that the generated
 `partitions.csv` equals `ESP32_GBC/partitions.csv`, that `game` is present, and
 that the application is at `0x10000`.
@@ -398,8 +413,9 @@ that the application is at `0x10000`.
 4. Open `ESP32_GBC/ESP32_GBC.ino`.
 5. Select **ESP32 Dev Module**, 4 MB flash, 240 MHz.
 6. The sketch-local `partitions.csv` is used automatically.
-7. Add `-fno-strict-aliasing` under *Compiler cpp extra flags* if your IDE
-   build defaults differ.
+7. Add `-fno-strict-aliasing` under *Compiler cpp extra flags*. The IDE does
+   not expose the `compiler.optimization_flags` override, so an IDE build runs
+   the emulator at the slower `-Os` default; use Arduino CLI for full speed.
 8. Upload.
 
 ## 13. Fresh installation

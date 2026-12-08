@@ -45,6 +45,13 @@
 #define TFT_SCLK 18
 #define TFT_MOSI 23
 
+// ST7735 SPI clock. The Adafruit default is 32 MHz; most 1.8" ST7735 modules
+// tolerate 40 MHz, which cuts scanline push time. Lower this if you see
+// corruption on a long or noisy jumper-wire setup.
+#ifndef TFT_SPI_HZ
+#define TFT_SPI_HZ 40000000UL
+#endif
+
 Adafruit_ST7735 tft(TFT_CS, TFT_DC, TFT_RST);
 
 // ================= DISPLAY / RENDERING CONFIGURATION =================
@@ -1848,10 +1855,12 @@ void setup() {
   SPI.begin(TFT_SCLK, -1, TFT_MOSI, TFT_CS);
 
   tft.initR(INITR_BLACKTAB);
+  tft.setSPISpeed(TFT_SPI_HZ);
   tft.setRotation(1);
   tft.fillScreen(ST77XX_BLACK);
 
-  Serial.println("TFT initialized.");
+  Serial.printf("TFT initialized (SPI %lu Hz).\n",
+                (unsigned long)TFT_SPI_HZ);
 
   // Format only a genuinely blank SPIFFS partition (fresh install). Never
   // format a partition that has data on it: doing so would destroy user saves.
